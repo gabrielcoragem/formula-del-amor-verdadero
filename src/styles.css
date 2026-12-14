@@ -263,3 +263,29 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .ach.ok .ach-icon { background: linear-gradient(135deg, var(--gold-l), var(--gold)); color: #4A2A12; }
 .ach strong { font-size: 15px; }
 .ach small { font-size: 13px; color: var(--muted); line-height: 1.35; }
+
+/* ---------- Perfil v3 ---------- */
+.tabbar { grid-template-columns: repeat(6, 1fr); padding-left: 2px; padding-right: 2px; }
+.tabbar button { font-size: 10.5px; }
+.profile-head { display: flex; align-items: center; gap: 16px; padding: 34px 20px 0; }
+.profile-head .eyebrow { margin-bottom: 2px; }
+.avatar.big { width: 64px; height: 64px; font-size: 26px; flex: none; background: linear-gradient(135deg, var(--wine-2), #3E0E1A); color: var(--gold-l); border: 0; }
+.profile-head + .page-head { padding-top: 10px; }
+
+.sub-card { background: #fff; border: 1px solid #EBCFB3; border-radius: 22px; padding: 18px; box-shadow: var(--shadow); }
+.sub-top { display: flex; align-items: center; gap: 12px; }
+.sub-status { font-size: 12px; font-weight: 700; color: #2E7A4A; background: #E7F2EA; padding: 4px 10px; border-radius: 999px; }
+.sub-perks { list-style: none; padding: 0; margin: 16px 0 4px; display: grid; gap: 8px; font-size: 15px; }
+.sub-perks li { display: flex; gap: 8px; align-items: center; }
+.sub-perks svg { color: var(--rose); flex: none; }
+.sub-note { font-size: 13px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+.btn.danger-soft { color: #A2352F; border-color: #F3CFC6; }
+.cancel-box { margin-top: 14px; padding: 16px; border-radius: 16px; background: #FFF4F2; border: 1px solid #F3CFC6; }
+.cancel-box p { font-size: 14px; color: var(--muted); margin-top: 6px; }
+
+.support-card { display: flex; align-items: center; gap: 14px; padding: 14px 16px; background: #fff; border: 1px solid var(--line); border-radius: var(--r); color: var(--muted); text-decoration: none; }
+.faq { display: grid; gap: 8px; margin-top: 14px; }
+.faq-item { background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.faq-item button { display: flex; gap: 10px; align-items: center; width: 100%; padding: 14px; font-weight: 600; font-size: 15px; }
+.faq-item button svg { color: var(--rose); flex: none; }
+.faq-item p { padding: 0 14px 14px 42px; font-size: 15px; color: var(--muted); }

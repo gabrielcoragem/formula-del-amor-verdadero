@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MODULES, TECHNIQUES, DAILY_CHALLENGES } from './data/program.js'
 import { BONUSES, QUIZ } from './data/bonuses.js'
+import { STRIPE_PORTAL_URL, SUPPORT_EMAIL, PLAN_NAME, PLAN_PRICE } from './config.js'
 import { PLAN, PLAN_WEEKS, SOS, SCRIPTS, SIGNS, MESSAGES, ACHIEVEMENTS } from './data/plan.js'
 
 const KEY = 'fav_state_v1'
@@ -49,6 +50,10 @@ const I = {
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
   script: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6',
+  card: 'M3 6h18v12H3zM3 10h18M7 15h4',
+  mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  ext: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  help: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17h.01',
   flame: 'M12 21a6 6 0 0 0 6-6c0-4-3-6-3-9-2 1-4 3-4 6-1-1-1.5-2-1.5-3C7 10.5 6 12.5 6 15a6 6 0 0 0 6 6z',
 }
 const Icon = ({ d, size = 22, stroke = 1.8, fill = 'none' }) => (
@@ -119,6 +124,7 @@ export default function App() {
             {tab === 'plan' && <Plan ctx={ctx} />}
             {tab === 'bonos' && <Bonuses ctx={ctx} />}
             {tab === 'herramientas' && <Tools ctx={ctx} />}
+            {tab === 'perfil' && <Profile ctx={ctx} />}
           </>
         )}
       </div>
@@ -126,9 +132,10 @@ export default function App() {
         {[
           ['inicio', 'home', 'Inicio'],
           ['programa', 'book', 'Programa'],
-          ['plan', 'cal', 'Mi plan'],
+          ['plan', 'cal', 'Plan'],
           ['bonos', 'gift', 'Bonos'],
-          ['herramientas', 'spark', 'Herramientas'],
+          ['herramientas', 'spark', 'Recursos'],
+          ['perfil', 'user', 'Perfil'],
         ].map(([id, ic, label]) => (
           <button key={id} className={tab === id && !view ? 'on' : ''} onClick={() => go(id)}>
             <Icon d={ic} size={21} />
@@ -151,7 +158,6 @@ function View({ view, ctx }) {
     case 'sos': return <SosView ctx={ctx} />
     case 'scripts': return <ScriptsView ctx={ctx} />
     case 'favorites': return <FavoritesView ctx={ctx} />
-    case 'profile': return <Profile ctx={ctx} />
     default: return null
   }
 }
@@ -232,7 +238,7 @@ function Home({ ctx }) {
       <header className="hero">
         <div className="hero-top">
           <p className="eyebrow light">Hola, {s.user.name}</p>
-          <button className="avatar" onClick={() => push({ type: 'profile' })} aria-label="Mi perfil">{s.user.name[0]?.toUpperCase()}</button>
+          <button className="avatar" onClick={() => go('perfil')} aria-label="Mi perfil">{s.user.name[0]?.toUpperCase()}</button>
         </div>
         <h1 className="display light">{intro}</h1>
         <div className="hero-stats">
@@ -628,7 +634,6 @@ function Tools({ ctx }) {
             ['scripts', 'script', 'Guiones de conversación', 'Qué decir en las conversaciones difíciles'],
             ['journal', 'pen', 'Mi diario del amor', 'Ejercicios y reflexiones'],
             ['favorites', 'star', 'Lecciones guardadas', 'Tus favoritas para releer'],
-            ['profile', 'trophy', 'Mi perfil y logros', 'Racha, estadísticas y medallas'],
           ].map(([t, ic, title, sub]) => (
             <button key={t} className="row" onClick={() => push({ type: t })}>
               <span className={'badge ' + (t === 'sos' ? 'red' : 'soft')}><Icon d={ic} size={20} /></span>
@@ -829,8 +834,15 @@ function Profile({ ctx }) {
   const quiz = s.quiz && MODULES.find((m) => m.id === s.quiz)
   return (
     <>
-      <TopBar ctx={ctx} label="Mi perfil" />
-      <PageHead title={s.user.name} sub={`En el programa desde el ${new Date((s.user.start || today()) + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'long' })}`} />
+      <header className="profile-head">
+        <span className="avatar big">{s.user.name[0]?.toUpperCase()}</span>
+        <div>
+          <p className="eyebrow">Mi perfil</p>
+          <h1 className="display sm">{s.user.name}</h1>
+          <p className="muted" style={{ margin: 0 }}>{SITUATIONS.find((x) => x[0] === s.user.situation)?.[1]}</p>
+        </div>
+      </header>
+      <PageHead sub={`En el programa desde el ${new Date((s.user.start || today()) + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'long' })}`} />
       <section className="pad">
         <div className="stats">
           <div><strong>{c.lessons}/{PROGRAM_IDS.length}</strong><span>Lecciones</span></div>
@@ -838,6 +850,8 @@ function Profile({ ctx }) {
           <div><strong>{c.streak}</strong><span>Racha</span></div>
         </div>
         {quiz && <p className="muted" style={{ marginTop: 14 }}>Tu último test indicó que tu relación necesita más <strong style={{ color: quiz.hue }}>{quiz.title}</strong>.</p>}
+
+        <Subscription />
 
         <h3 className="section-title">Logros</h3>
         <div className="achievements">
@@ -855,6 +869,8 @@ function Profile({ ctx }) {
 
         <h3 className="section-title">Mi situación (ruta del plan)</h3>
         <Situations value={s.user.situation} onChange={(id) => update({ user: { ...s.user, situation: id } })} />
+
+        <Support />
 
         <button className="btn ghost danger" onClick={() => { if (confirm('¿Borrar todo tu progreso de este dispositivo?')) { localStorage.removeItem(KEY); location.reload() } }}>
           Reiniciar mi progreso
@@ -883,4 +899,81 @@ function TopBar({ ctx, label }) {
 }
 function BackBtn({ onClick, light }) {
   return <button className={'back' + (light ? ' light' : '')} onClick={onClick} aria-label="Volver"><Icon d="back" /></button>
+}
+
+/* ---------- Suscripción y soporte ---------- */
+function Subscription() {
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const openPortal = () => {
+    if (STRIPE_PORTAL_URL) window.open(STRIPE_PORTAL_URL, '_blank', 'noopener')
+    else window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Gestionar mi suscripción')}`
+  }
+  return (
+    <>
+      <h3 className="section-title">Mi suscripción</h3>
+      <div className="sub-card">
+        <div className="sub-top">
+          <span className="badge gold"><Icon d="card" size={20} /></span>
+          <div className="row-txt">
+            <strong>{PLAN_NAME}</strong>
+            <small>Acceso completo · {PLAN_PRICE}</small>
+          </div>
+        </div>
+        <ul className="sub-perks">
+          <li><Icon d="check" size={16} /> {ALL_IDS.length} lecciones, plan de 21 días y 4 bonos</li>
+          <li><Icon d="check" size={16} /> Garantía de devolución de 60 días</li>
+          <li><Icon d="check" size={16} /> Pagos procesados de forma segura por Stripe</li>
+        </ul>
+        <button className="btn primary" onClick={openPortal}>
+          <Icon d="ext" size={18} /> Ver mi suscripción
+        </button>
+        <p className="sub-note">
+          Abrirás el portal seguro de Stripe. Ingresa el email con el que compraste y recibirás un enlace para ver tus pagos,
+          descargar facturas, cambiar tu tarjeta o cancelar.
+        </p>
+        {!confirmCancel ? (
+          <button className="btn ghost danger-soft" onClick={() => setConfirmCancel(true)}>Cancelar mi suscripción</button>
+        ) : (
+          <div className="cancel-box fade">
+            <strong>¿Segura que quieres cancelar?</strong>
+            <p>Perderás el acceso al programa, al plan de 21 días y a los bonos al final del periodo que ya pagaste. Tu progreso se mantiene en este dispositivo.</p>
+            <button className="btn primary" onClick={() => setConfirmCancel(false)}>Quiero seguir</button>
+            <button className="btn ghost danger-soft" onClick={openPortal}>Continuar con la cancelación</button>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
+const FAQ = [
+  ['¿Cómo cancelo mi suscripción?', 'Toca "Cancelar mi suscripción" arriba. Abrirás el portal de Stripe, donde puedes cancelar en dos clics. No necesitas escribirnos.'],
+  ['¿Cuándo se me cobra?', 'El cobro se realiza en la fecha indicada en tu email de bienvenida. Puedes ver la fecha exacta de tu próximo cobro en el portal de Stripe.'],
+  ['¿Cómo pido un reembolso?', `Tienes 60 días de garantía. Escribe a ${SUPPORT_EMAIL} con el email de tu compra y te ayudamos.`],
+  ['¿Mi progreso se guarda?', 'Sí, en este dispositivo. Si cambias de celular o borras los datos del navegador, el progreso empieza de cero.'],
+]
+
+function Support() {
+  const [open, setOpen] = useState(null)
+  return (
+    <>
+      <h3 className="section-title">Ayuda y soporte</h3>
+      <a className="support-card" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Ayuda - Fórmula del Amor Verdadero')}`}>
+        <span className="badge soft"><Icon d="mail" size={20} /></span>
+        <span className="row-txt"><strong>Escríbenos</strong><small>{SUPPORT_EMAIL}</small></span>
+        <Icon d="arrow" />
+      </a>
+      <p className="sub-note">Respondemos en hasta 48 horas hábiles.</p>
+      <div className="faq">
+        {FAQ.map(([q, a], i) => (
+          <div key={i} className={'faq-item' + (open === i ? ' open' : '')}>
+            <button onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i}>
+              <Icon d="help" size={18} /><span>{q}</span>
+            </button>
+            {open === i && <p className="fade">{a}</p>}
+          </div>
+        ))}
+      </div>
+    </>
+  )
 }
