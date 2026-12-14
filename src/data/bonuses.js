@@ -149,35 +149,6 @@ export const QUIZ = [
   { q: '¿Qué sientes que más te falta hoy?', a: [['Ilusión', 'dopamina'], ['Paz', 'endorfinas'], ['Pasión', 'adrenalina'], ['Atención', 'noradrenalina'], ['Confianza', 'oxitocina']] },
 ]
 
-export const MESSAGES = {
-  'Retomar contacto': [
-    'Vi esto y pensé en ti.',
-    'Hoy pasé por {lugar} y me acordé de aquella vez. Qué buen día fue ese.',
-    'Escuché nuestra canción en la radio y sonreí. Espero que estés bien.',
-  ],
-  'Despertar curiosidad': [
-    'Tengo algo que contarte, pero solo en persona.',
-    'Hoy me pasó algo que te va a hacer reír. ¿Café el jueves?',
-    'Adivina qué descubrí hoy… te doy una pista: te va a encantar.',
-  ],
-  'Coqueteo': [
-    'No paro de pensar en algo que quiero hacer contigo. Te lo cuento esta noche.',
-    'Hoy me puse el perfume que te gusta. Solo para que lo sepas.',
-    'Te debo un beso de esos que no se olvidan. ¿Cuándo lo cobras?',
-  ],
-  'Después de una pelea': [
-    'No me gusta estar así contigo. ¿Hablamos tranquilos esta noche?',
-    'Tengo mi parte de culpa y quiero arreglarlo. Te quiero.',
-    'Prefiero entenderte que tener la razón. ¿Me cuentas cómo lo viviste?',
-  ],
-  'Agradecer': [
-    'Gracias por {detalle}. No lo digo lo suficiente, pero lo noto.',
-    'Hoy me di cuenta de la suerte que tengo de tenerte cerca.',
-    'Me encanta cómo me haces reír incluso en los días malos.',
-  ],
-  'Proponer una cita': [
-    'El sábado te secuestro. Ropa cómoda y ganas de aventura.',
-    'Tengo un plan nuevo para nosotros. ¿Viernes a las 8?',
-    'Cena sin teléfonos esta semana. Tú eliges el día, yo el lugar.',
-  ],
-}
+
+import { EXTRA } from './extra-lessons.js'
+for (const b of BONUSES) if (b.lessons) b.lessons.push(...(EXTRA[b.id] || []))

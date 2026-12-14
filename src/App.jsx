@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MODULES, TECHNIQUES, DAILY_CHALLENGES } from './data/program.js'
-import { BONUSES, QUIZ, MESSAGES } from './data/bonuses.js'
+import { BONUSES, QUIZ } from './data/bonuses.js'
+import { PLAN, PLAN_WEEKS, SOS, SCRIPTS, SIGNS, MESSAGES, ACHIEVEMENTS } from './data/plan.js'
 
 const KEY = 'fav_state_v1'
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {} } catch { return {} } }
 const today = () => new Date().toISOString().slice(0, 10)
+const dayStr = (offset) => new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10)
 
-// Índice de todas las lecciones con su "padre"
+// Índice de lecciones
 const LESSONS = {}
 for (const m of MODULES) m.lessons.forEach((l, i) => (LESSONS[l.id] = { ...l, parent: m, idx: i, kind: 'Módulo' }))
 for (const t of TECHNIQUES) t.lessons.forEach((l, i) => (LESSONS[l.id] = { ...l, parent: t, idx: i, kind: 'Técnica' }))
 for (const b of BONUSES) (b.lessons || []).forEach((l, i) => (LESSONS[l.id] = { ...l, parent: b, idx: i, kind: 'Bono' }))
 const PROGRAM_IDS = MODULES.flatMap((m) => m.lessons.map((l) => l.id))
+const TECH_IDS = TECHNIQUES.flatMap((t) => t.lessons.map((l) => l.id))
+const ALL_IDS = Object.keys(LESSONS)
+const lessonText = (l) => l.blocks.map((b) => b.p || b.h || b.quote || b.tip || (b.list || []).join('. ')).join('. ')
+const SEARCH = ALL_IDS.map((id) => [id, (LESSONS[id].title + ' ' + LESSONS[id].parent.title + ' ' + lessonText(LESSONS[id])).toLowerCase()])
 
 const SITUATIONS = [
   ['soltera', 'Estoy soltera', 'Quiero atraer al hombre correcto'],
@@ -25,6 +31,7 @@ const I = {
   book: 'M4 4.5A1.5 1.5 0 0 1 5.5 3H20v15H5.5A1.5 1.5 0 0 0 4 19.5zM4 19.5A1.5 1.5 0 0 0 5.5 21H20',
   gift: 'M3 8h18v4H3zM5 12h14v9H5zM12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zm0 0s1.5-5 4-4.5S17 8 12 8z',
   spark: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6',
+  cal: 'M4 6h16v15H4zM4 10h16M9 3v4M15 3v4',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   back: 'M15 5l-7 7 7 7',
   check: 'M5 12.5l4.5 4.5L19 7',
@@ -36,12 +43,41 @@ const I = {
   chat: 'M4 5h16v11H8l-4 4z',
   compass: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM15.5 8.5l-2 5-5 2 2-5z',
   star: 'M12 3l2.6 5.6 6.1.7-4.5 4.2 1.2 6L12 16.6 6.6 19.5l1.2-6L3.3 9.3l6.1-.7z',
+  sos: 'M12 9v4M12 17h.01M10.3 3.9 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z',
+  play: 'M7 4.5v15l12-7.5z',
+  stop: 'M6 6h12v12H6z',
+  search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  script: 'M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5',
+  trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6',
+  flame: 'M12 21a6 6 0 0 0 6-6c0-4-3-6-3-9-2 1-4 3-4 6-1-1-1.5-2-1.5-3C7 10.5 6 12.5 6 15a6 6 0 0 0 6 6z',
 }
-const Icon = ({ d, size = 22, stroke = 1.8 }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+const Icon = ({ d, size = 22, stroke = 1.8, fill = 'none' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={fill} stroke="currentColor" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={I[d]} />
   </svg>
 )
+
+/* ---------- Estado derivado ---------- */
+function getStreak(days = {}) {
+  let n = 0
+  let start = days[today()] ? 0 : 1
+  for (let i = start; i < 400; i++) { if (days[dayStr(i)]) n++; else break }
+  return n
+}
+function getCounts(s, done) {
+  const planDone = (s.plan || {})[s.user.situation] || []
+  const modDone = MODULES.filter((m) => m.lessons.every((l) => done.has(l.id)))
+  return {
+    lessons: PROGRAM_IDS.filter((id) => done.has(id)).length,
+    modules: modDone.length,
+    chem: modDone.filter((m) => m.id !== 'cerebro').length,
+    tech: TECHNIQUES.filter((t) => t.lessons.every((l) => done.has(l.id))).length,
+    journal: (s.journal || []).length,
+    plan: planDone.length,
+    streak: getStreak(s.days),
+    all: PROGRAM_IDS.every((id) => done.has(id)) && TECH_IDS.every((id) => done.has(id)),
+  }
+}
 
 /* ---------- App ---------- */
 export default function App() {
@@ -51,46 +87,50 @@ export default function App() {
 
   useEffect(() => { localStorage.setItem(KEY, JSON.stringify(s)) }, [s])
   useEffect(() => { window.scrollTo(0, 0) }, [tab, stack.length])
+  useEffect(() => () => { window.speechSynthesis?.cancel() }, [stack.length])
 
   const done = new Set(s.done || [])
-  const update = (patch) => setS((p) => ({ ...p, ...patch }))
+  const update = (patch) => setS((p) => ({ ...p, ...(typeof patch === 'function' ? patch(p) : patch) }))
+  const activity = () => update((p) => ({ days: { ...(p.days || {}), [today()]: true } }))
   const push = (v) => setStack((st) => [...st, v])
   const pop = () => setStack((st) => st.slice(0, -1))
   const toggleDone = (id) => {
-    const n = new Set(done)
-    n.has(id) ? n.delete(id) : n.add(id)
-    update({ done: [...n] })
+    update((p) => {
+      const n = new Set(p.done || [])
+      n.has(id) ? n.delete(id) : n.add(id)
+      return { done: [...n] }
+    })
+    if (!done.has(id)) activity()
   }
+  const go = (t) => { setStack([]); setTab(t) }
 
   if (!s.user) return <Onboarding onDone={(user) => update({ user, done: [], journal: [] })} />
 
-  const ctx = { s, done, update, push, pop, toggleDone, setTab }
+  const ctx = { s, done, update, push, pop, toggleDone, activity, go }
   const view = stack[stack.length - 1]
 
   return (
     <div className="app">
-      {view ? (
-        <div className="screen" key={stack.length}>
-          <View view={view} ctx={ctx} />
-        </div>
-      ) : (
-        <div className="screen" key={tab}>
-          {tab === 'inicio' && <Home ctx={ctx} />}
-          {tab === 'programa' && <Program ctx={ctx} />}
-          {tab === 'bonos' && <Bonuses ctx={ctx} />}
-          {tab === 'herramientas' && <Tools ctx={ctx} />}
-          {tab === 'perfil' && <Profile ctx={ctx} />}
-        </div>
-      )}
+      <div className="screen" key={view ? 'v' + stack.length : tab}>
+        {view ? <View view={view} ctx={ctx} /> : (
+          <>
+            {tab === 'inicio' && <Home ctx={ctx} />}
+            {tab === 'programa' && <Program ctx={ctx} />}
+            {tab === 'plan' && <Plan ctx={ctx} />}
+            {tab === 'bonos' && <Bonuses ctx={ctx} />}
+            {tab === 'herramientas' && <Tools ctx={ctx} />}
+          </>
+        )}
+      </div>
       <nav className="tabbar" aria-label="Navegación principal">
         {[
           ['inicio', 'home', 'Inicio'],
           ['programa', 'book', 'Programa'],
+          ['plan', 'cal', 'Mi plan'],
           ['bonos', 'gift', 'Bonos'],
           ['herramientas', 'spark', 'Herramientas'],
-          ['perfil', 'user', 'Perfil'],
         ].map(([id, ic, label]) => (
-          <button key={id} className={tab === id && !view ? 'on' : ''} onClick={() => { setStack([]); setTab(id) }}>
+          <button key={id} className={tab === id && !view ? 'on' : ''} onClick={() => go(id)}>
             <Icon d={ic} size={21} />
             <span>{label}</span>
           </button>
@@ -107,7 +147,11 @@ function View({ view, ctx }) {
     case 'signs': return <SignsView ctx={ctx} />
     case 'quiz': return <QuizView ctx={ctx} />
     case 'messages': return <MessagesView ctx={ctx} />
-    case 'journal': return <JournalView ctx={ctx} />
+    case 'journal': return <JournalView ctx={ctx} prompt={view.prompt} />
+    case 'sos': return <SosView ctx={ctx} />
+    case 'scripts': return <ScriptsView ctx={ctx} />
+    case 'favorites': return <FavoritesView ctx={ctx} />
+    case 'profile': return <Profile ctx={ctx} />
     default: return null
   }
 }
@@ -126,6 +170,11 @@ function Onboarding({ onDone }) {
           <p className="eyebrow">Bienvenida a</p>
           <h1 className="display">Fórmula del<br /><em>Amor Verdadero</em></h1>
           <p className="lead">El programa que te enseña a despertar las 5 químicas del amor: ilusión, bienestar, emoción, atención y vínculo.</p>
+          <ul className="onb-list">
+            <li><Icon d="book" size={18} /> {ALL_IDS.length} lecciones en 6 módulos y 5 técnicas</li>
+            <li><Icon d="cal" size={18} /> Plan guiado de 21 días</li>
+            <li><Icon d="gift" size={18} /> 4 bonos exclusivos</li>
+          </ul>
           <button className="btn primary" onClick={() => setStep(1)}>Comenzar</button>
         </div>
       )}
@@ -141,13 +190,8 @@ function Onboarding({ onDone }) {
         <div className="onb-card fade">
           <p className="eyebrow">Paso 2 de 2</p>
           <h2 className="display sm">¿Cuál es tu situación hoy?</h2>
-          <div className="choices">
-            {SITUATIONS.map(([id, t, d]) => (
-              <button key={id} className={'choice' + (situation === id ? ' on' : '')} onClick={() => setSituation(id)}>
-                <strong>{t}</strong><span>{d}</span>
-              </button>
-            ))}
-          </div>
+          <p className="muted" style={{ marginTop: -8, marginBottom: 14 }}>Personalizamos tu plan de 21 días según tu respuesta.</p>
+          <Situations value={situation} onChange={setSituation} />
           <button className="btn primary" disabled={!situation} onClick={() => onDone({ name: name.trim(), situation, start: today() })}>
             Entrar a mi programa
           </button>
@@ -157,33 +201,61 @@ function Onboarding({ onDone }) {
   )
 }
 
+function Situations({ value, onChange }) {
+  return (
+    <div className="choices">
+      {SITUATIONS.map(([id, t, d]) => (
+        <button key={id} className={'choice' + (value === id ? ' on' : '')} onClick={() => onChange(id)}>
+          <strong>{t}</strong><span>{d}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /* ---------- Inicio ---------- */
 function Home({ ctx }) {
-  const { s, done, push, update, setTab } = ctx
-  const pct = Math.round((PROGRAM_IDS.filter((id) => done.has(id)).length / PROGRAM_IDS.length) * 100)
-  const dayIdx = Math.floor(Date.now() / 864e5) % DAILY_CHALLENGES.length
-  const challenge = DAILY_CHALLENGES[dayIdx]
+  const { s, done, push, update, activity, go } = ctx
+  const counts = getCounts(s, done)
+  const pct = Math.round((counts.lessons / PROGRAM_IDS.length) * 100)
+  const challenge = DAILY_CHALLENGES[Math.floor(Date.now() / 864e5) % DAILY_CHALLENGES.length]
   const challengeDone = (s.challenges || {})[today()]
   const next = PROGRAM_IDS.find((id) => !done.has(id))
   const nextL = next && LESSONS[next]
-  const streak = Object.keys(s.challenges || {}).length
+  const track = PLAN[s.user.situation]
+  const planDone = (s.plan || {})[s.user.situation] || []
+  const planIdx = track.findIndex((_, i) => !planDone.includes(i))
   const intro = { soltera: 'Hoy damos un paso más hacia el amor que mereces.', pareja: 'Hoy encendemos un poco más la chispa.', recuperar: 'Hoy te enfocas en ti y en lo que sí puedes controlar.' }[s.user.situation]
 
   return (
     <>
       <header className="hero">
-        <p className="eyebrow light">Hola, {s.user.name}</p>
+        <div className="hero-top">
+          <p className="eyebrow light">Hola, {s.user.name}</p>
+          <button className="avatar" onClick={() => push({ type: 'profile' })} aria-label="Mi perfil">{s.user.name[0]?.toUpperCase()}</button>
+        </div>
         <h1 className="display light">{intro}</h1>
         <div className="hero-stats">
           <Ring pct={pct} />
-          <div>
+          <div className="hero-stats-txt">
             <strong>{pct}% del programa</strong>
-            <span>{streak} {streak === 1 ? 'reto cumplido' : 'retos cumplidos'}</span>
+            <span><Icon d="flame" size={15} /> {counts.streak} {counts.streak === 1 ? 'día' : 'días'} de racha</span>
           </div>
         </div>
       </header>
 
       <section className="pad">
+        {planIdx >= 0 && (
+          <button className="plan-card" onClick={() => go('plan')}>
+            <span className="plan-day"><small>Día</small>{planIdx + 1}</span>
+            <span className="continue-txt">
+              <small>Tu plan de 21 días · {track[planIdx][0]}</small>
+              <strong>{track[planIdx][1]}</strong>
+            </span>
+            <Icon d="arrow" />
+          </button>
+        )}
+
         <div className={'challenge' + (challengeDone ? ' ok' : '')}>
           <p className="eyebrow">Reto del día</p>
           <p className="challenge-text">{challenge}</p>
@@ -191,10 +263,17 @@ function Home({ ctx }) {
             const c = { ...(s.challenges || {}) }
             challengeDone ? delete c[today()] : (c[today()] = true)
             update({ challenges: c })
+            if (!challengeDone) activity()
           }}>
             {challengeDone ? <><Icon d="check" size={18} /> ¡Cumplido!</> : 'Marcar como cumplido'}
           </button>
         </div>
+
+        <button className="sos-banner" onClick={() => push({ type: 'sos' })}>
+          <Icon d="sos" />
+          <span><strong>¿Un momento difícil?</strong><small>No responde, una pelea, ansiedad… Abre el SOS.</small></span>
+          <Icon d="arrow" size={18} />
+        </button>
 
         {nextL && (
           <>
@@ -223,10 +302,10 @@ function Home({ ctx }) {
 
         <h3 className="section-title">Accesos rápidos</h3>
         <div className="quick">
-          <button onClick={() => push({ type: 'quiz' })}><Icon d="compass" /><span>Test de química</span></button>
+          <button onClick={() => push({ type: 'quiz' })}><Icon d="compass" /><span>Test</span></button>
           <button onClick={() => push({ type: 'messages' })}><Icon d="chat" /><span>Mensajes</span></button>
-          <button onClick={() => push({ type: 'journal' })}><Icon d="pen" /><span>Mi diario</span></button>
-          <button onClick={() => setTab('bonos')}><Icon d="gift" /><span>Mis bonos</span></button>
+          <button onClick={() => push({ type: 'scripts' })}><Icon d="script" /><span>Guiones</span></button>
+          <button onClick={() => push({ type: 'journal' })}><Icon d="pen" /><span>Diario</span></button>
         </div>
       </section>
     </>
@@ -248,61 +327,79 @@ function Ring({ pct }) {
 /* ---------- Programa ---------- */
 function Program({ ctx }) {
   const { done, push } = ctx
+  const [q, setQ] = useState('')
+  const results = q.trim().length > 1 ? SEARCH.filter(([, t]) => t.includes(q.trim().toLowerCase())).map(([id]) => LESSONS[id]) : null
   return (
     <>
-      <PageHead eyebrow="Programa principal" title="Fórmula del Amor Verdadero" sub="6 módulos para despertar las 5 químicas del amor." />
+      <PageHead eyebrow="Programa principal" title="Fórmula del Amor Verdadero" sub={`6 módulos · 5 técnicas · ${ALL_IDS.length} lecciones`} />
       <section className="pad">
-        <div className="list">
-          {MODULES.map((m) => {
-            const c = m.lessons.filter((l) => done.has(l.id)).length
-            return (
-              <button key={m.id} className="row" onClick={() => push({ type: 'module', mod: m })}>
-                <span className="badge" style={{ background: m.hue }}>{m.n}</span>
-                <span className="row-txt">
-                  <strong>{m.title}</strong>
-                  <small>{m.subtitle}</small>
-                  <span className="bar"><i style={{ width: `${(c / m.lessons.length) * 100}%`, background: m.hue }} /></span>
-                </span>
-                {c === m.lessons.length ? <span className="ok-dot"><Icon d="check" size={16} /></span> : <Icon d="arrow" />}
-              </button>
-            )
-          })}
-        </div>
+        <label className="search">
+          <Icon d="search" size={19} />
+          <input placeholder="Buscar: beso, celos, mensaje…" value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
 
-        <h3 className="section-title">Técnicas avanzadas</h3>
-        <div className="list">
-          {TECHNIQUES.map((t) => (
-            <button key={t.id} className="row" onClick={() => push({ type: 'lesson', id: t.lessons[0].id })}>
-              <span className="badge gold"><Icon d="star" size={18} /></span>
-              <span className="row-txt"><strong>{t.title}</strong><small>{t.subtitle}</small></span>
-              {done.has(t.lessons[0].id) ? <span className="ok-dot"><Icon d="check" size={16} /></span> : <Icon d="arrow" />}
-            </button>
-          ))}
-        </div>
+        {results ? (
+          <div className="list" style={{ marginTop: 14 }}>
+            {results.length === 0 && <p className="muted center">Sin resultados para "{q}".</p>}
+            {results.map((l) => <LessonRow key={l.id} l={l} done={done} push={push} sub={`${l.kind} · ${l.parent.title}`} />)}
+          </div>
+        ) : (
+          <>
+            <h3 className="section-title">Módulos</h3>
+            <div className="list">
+              {MODULES.map((m) => <ModuleRow key={m.id} m={m} done={done} push={push} />)}
+            </div>
+            <h3 className="section-title">Técnicas avanzadas</h3>
+            <div className="list">
+              {TECHNIQUES.map((t) => <ModuleRow key={t.id} m={t} done={done} push={push} gold />)}
+            </div>
+          </>
+        )}
       </section>
     </>
   )
 }
 
+function ModuleRow({ m, done, push, gold }) {
+  const c = m.lessons.filter((l) => done.has(l.id)).length
+  return (
+    <button className="row" onClick={() => push({ type: 'module', mod: m })}>
+      {gold ? <span className="badge gold"><Icon d="star" size={18} /></span> : <span className="badge" style={{ background: m.hue }}>{m.n}</span>}
+      <span className="row-txt">
+        <strong>{m.title}</strong>
+        <small>{m.subtitle} · {m.lessons.length} lecciones</small>
+        <span className="bar"><i style={{ width: `${(c / m.lessons.length) * 100}%`, background: m.hue || 'var(--gold)' }} /></span>
+      </span>
+      {c === m.lessons.length ? <span className="ok-dot"><Icon d="check" size={16} /></span> : <Icon d="arrow" />}
+    </button>
+  )
+}
+
+function LessonRow({ l, done, push, sub, i }) {
+  return (
+    <button className="row" onClick={() => push({ type: 'lesson', id: l.id })}>
+      <span className={'num' + (done.has(l.id) ? ' ok' : '')}>{done.has(l.id) ? <Icon d="check" size={16} /> : i ?? <Icon d="book" size={15} />}</span>
+      <span className="row-txt"><strong>{l.title}</strong><small>{sub || `${l.min} min de lectura`}</small></span>
+      <Icon d="arrow" />
+    </button>
+  )
+}
+
 function ModuleView({ mod, ctx }) {
   const { done, push, pop } = ctx
+  const c = mod.lessons.filter((l) => done.has(l.id)).length
   return (
     <>
-      <div className="mod-hero" style={{ '--c': mod.hue }}>
+      <div className="mod-hero" style={{ '--c': mod.hue || '#8A5A33' }}>
         <BackBtn onClick={pop} light />
-        <span className="mod-n">{mod.n}</span>
+        <span className="mod-n">{mod.n || mod.tag || '★'}</span>
         <h1 className="display light">{mod.title}</h1>
         <p className="lead light">{mod.subtitle}</p>
+        <p className="mod-progress">{c} de {mod.lessons.length} lecciones completadas</p>
       </div>
       <section className="pad">
         <div className="list">
-          {mod.lessons.map((l, i) => (
-            <button key={l.id} className="row" onClick={() => push({ type: 'lesson', id: l.id })}>
-              <span className={'num' + (done.has(l.id) ? ' ok' : '')}>{done.has(l.id) ? <Icon d="check" size={16} /> : i + 1}</span>
-              <span className="row-txt"><strong>{l.title}</strong><small>{l.min} min de lectura</small></span>
-              <Icon d="arrow" />
-            </button>
-          ))}
+          {mod.lessons.map((l, i) => <LessonRow key={l.id} l={l} done={done} push={push} i={i + 1} />)}
         </div>
       </section>
     </>
@@ -310,10 +407,31 @@ function ModuleView({ mod, ctx }) {
 }
 
 function LessonView({ id, ctx }) {
-  const { done, toggleDone, pop, push } = ctx
+  const { s, done, toggleDone, pop, push, update } = ctx
   const l = LESSONS[id]
   const isDone = done.has(id)
+  const fav = (s.favs || []).includes(id)
   const nextL = l.parent.lessons?.[l.idx + 1]
+  const [speaking, setSpeaking] = useState(false)
+  const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window
+
+  const speak = () => {
+    const synth = window.speechSynthesis
+    if (speaking) { synth.cancel(); setSpeaking(false); return }
+    const u = new SpeechSynthesisUtterance(l.title + '. ' + lessonText(l) + '. Ejercicio práctico: ' + (l.exercise || ''))
+    u.lang = 'es-ES'
+    u.rate = 0.95
+    const v = synth.getVoices().find((x) => x.lang.startsWith('es'))
+    if (v) u.voice = v
+    u.onend = () => setSpeaking(false)
+    synth.cancel(); synth.speak(u); setSpeaking(true)
+  }
+  const toggleFav = () => update((p) => {
+    const f = new Set(p.favs || [])
+    f.has(id) ? f.delete(id) : f.add(id)
+    return { favs: [...f] }
+  })
+
   return (
     <article className="lesson">
       <div className="lesson-top">
@@ -321,7 +439,17 @@ function LessonView({ id, ctx }) {
         <p className="eyebrow">{l.kind} · {l.parent.title}</p>
       </div>
       <h1 className="display">{l.title}</h1>
-      <p className="meta">{l.min} min de lectura</p>
+      <div className="lesson-actions">
+        <span className="meta">{l.min} min de lectura</span>
+        {canSpeak && (
+          <button className={'pill-btn' + (speaking ? ' on' : '')} onClick={speak}>
+            <Icon d={speaking ? 'stop' : 'play'} size={14} fill="currentColor" stroke={0} /> {speaking ? 'Detener' : 'Escuchar'}
+          </button>
+        )}
+        <button className={'pill-btn' + (fav ? ' on' : '')} onClick={toggleFav} aria-pressed={fav}>
+          <Icon d="star" size={15} fill={fav ? 'currentColor' : 'none'} /> {fav ? 'Guardada' : 'Guardar'}
+        </button>
+      </div>
       <div className="prose">
         {l.blocks.map((b, i) =>
           b.p ? <p key={i}>{b.p}</p>
@@ -336,7 +464,8 @@ function LessonView({ id, ctx }) {
         <div className="exercise">
           <p className="eyebrow">Ejercicio práctico</p>
           <p>{l.exercise}</p>
-          <button className="link" onClick={() => push({ type: 'journal', prompt: l.exercise })}>Escribir en mi diario →</button>
+          <textarea className="input area sm" placeholder="Mis notas para esta lección…" value={(s.notes || {})[id] || ''}
+            onChange={(e) => { const v = e.target.value; update((p) => ({ notes: { ...(p.notes || {}), [id]: v } })) }} />
         </div>
       )}
       <button className={'btn ' + (isDone ? 'ghost' : 'primary')} onClick={() => toggleDone(id)}>
@@ -348,6 +477,63 @@ function LessonView({ id, ctx }) {
         </button>
       )}
     </article>
+  )
+}
+
+/* ---------- Plan de 21 días ---------- */
+function Plan({ ctx }) {
+  const { s, update, push, activity } = ctx
+  const sit = s.user.situation
+  const track = PLAN[sit]
+  const planDone = (s.plan || {})[sit] || []
+  const current = track.findIndex((_, i) => !planDone.includes(i))
+  const [open, setOpen] = useState(current)
+  const toggle = (i) => {
+    const has = planDone.includes(i)
+    update((p) => ({ plan: { ...(p.plan || {}), [sit]: has ? planDone.filter((x) => x !== i) : [...planDone, i] } }))
+    if (!has) { activity(); setOpen(i + 1 < track.length ? i + 1 : null) }
+  }
+  return (
+    <>
+      <PageHead eyebrow="Mi plan" title="21 días de transformación" sub={`Ruta: ${SITUATIONS.find((x) => x[0] === sit)[1]} · ${planDone.length}/21 días`} />
+      <section className="pad">
+        <div className="bar big"><i style={{ width: `${(planDone.length / 21) * 100}%` }} /></div>
+        {current === -1 && <div className="tip" style={{ marginTop: 16 }}><Icon d="trophy" size={18} /><span>¡Completaste los 21 días! Puedes repetir el plan o cambiar de ruta en tu perfil.</span></div>}
+        {PLAN_WEEKS.map((w, wi) => (
+          <div key={w}>
+            <h3 className="section-title">{w}</h3>
+            <div className="days">
+              {track.slice(wi * 7, wi * 7 + 7).map((d, k) => {
+                const i = wi * 7 + k
+                const isDone = planDone.includes(i)
+                const isOpen = open === i
+                return (
+                  <div key={i} className={'day' + (isDone ? ' done' : '') + (i === current ? ' current' : '') + (isOpen ? ' open' : '')}>
+                    <button className="day-head" onClick={() => setOpen(isOpen ? null : i)}>
+                      <span className="day-n">{isDone ? <Icon d="check" size={16} /> : i + 1}</span>
+                      <span className="row-txt"><strong>{d[0]}</strong>{!isOpen && <small>{d[1]}</small>}</span>
+                      {i === current && !isOpen && <span className="today-tag">Hoy</span>}
+                    </button>
+                    {isOpen && (
+                      <div className="day-body fade">
+                        <p>{d[1]}</p>
+                        {d[2] && LESSONS[d[2]] && (
+                          <button className="link" onClick={() => push({ type: 'lesson', id: d[2] })}>Lección: {LESSONS[d[2]].title} →</button>
+                        )}
+                        {!d[2] && <button className="link" onClick={() => push({ type: 'journal', prompt: d[1] })}>Abrir mi diario →</button>}
+                        <button className={'btn sm ' + (isDone ? 'ghost' : 'primary')} onClick={() => toggle(i)}>
+                          {isDone ? 'Desmarcar' : 'Marcar día como hecho'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        ))}
+      </section>
+    </>
   )
 }
 
@@ -396,18 +582,29 @@ function Bonuses({ ctx }) {
 }
 
 function SignsView({ ctx }) {
-  const b = BONUSES.find((x) => x.id === 'signos')
   const [open, setOpen] = useState(null)
+  const sign = SIGNS.find((x) => x.n === open)
   return (
     <>
-      <div className="lesson-top pad-x"><BackBtn onClick={ctx.pop} /><p className="eyebrow">Bono · Signos de Pasión</p></div>
+      <TopBar ctx={ctx} label="Bono · Signos de Pasión" />
       <PageHead title="¿Cuál es su signo?" sub="Una guía divertida para inspirar tus próximos gestos. Úsala como juego, no como regla." />
       <section className="pad">
+        {sign && (
+          <div className="sign-detail fade" key={sign.n}>
+            <div className="bonus-head"><span className="tag">{sign.el}</span><span className="muted" style={{ margin: 0 }}>{sign.d}</span></div>
+            <h2 className="display sm" style={{ marginTop: 8 }}>{sign.n}</h2>
+            <dl>
+              <dt>Lo que lo enamora</dt><dd>{sign.love}</dd>
+              <dt>Cita ideal</dt><dd>{sign.date}</dd>
+              <dt>Lo que lo aleja</dt><dd>{sign.avoid}</dd>
+              <dt>Mensaje para enviarle</dt><dd className="msg">"{sign.msg}"</dd>
+            </dl>
+          </div>
+        )}
         <div className="signs">
-          {b.signs.map(([n, t]) => (
-            <button key={n} className={'sign' + (open === n ? ' on' : '')} onClick={() => setOpen(open === n ? null : n)}>
-              <strong>{n}</strong>
-              {open === n && <span>{t}</span>}
+          {SIGNS.map((x) => (
+            <button key={x.n} className={'sign' + (open === x.n ? ' on' : '')} onClick={() => { setOpen(x.n); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+              <strong>{x.n}</strong><span>{x.d}</span>
             </button>
           ))}
         </div>
@@ -421,19 +618,87 @@ function Tools({ ctx }) {
   const { push } = ctx
   return (
     <>
-      <PageHead eyebrow="Herramientas" title="Pon la fórmula en práctica" sub="Usa estas herramientas todos los días." />
+      <PageHead eyebrow="Herramientas" title="Pon la fórmula en práctica" sub="Úsalas cada vez que lo necesites." />
       <section className="pad">
         <div className="list">
           {[
+            ['sos', 'sos', 'SOS: momentos difíciles', 'Qué hacer y qué no hacer, paso a paso'],
             ['quiz', 'compass', '¿Qué química le falta a tu relación?', 'Test de 6 preguntas'],
-            ['messages', 'chat', 'Generador de mensajes', 'Ideas listas para enviar'],
+            ['messages', 'chat', 'Biblioteca de mensajes', `${Object.values(MESSAGES).flat().length} mensajes listos para enviar`],
+            ['scripts', 'script', 'Guiones de conversación', 'Qué decir en las conversaciones difíciles'],
             ['journal', 'pen', 'Mi diario del amor', 'Ejercicios y reflexiones'],
+            ['favorites', 'star', 'Lecciones guardadas', 'Tus favoritas para releer'],
+            ['profile', 'trophy', 'Mi perfil y logros', 'Racha, estadísticas y medallas'],
           ].map(([t, ic, title, sub]) => (
             <button key={t} className="row" onClick={() => push({ type: t })}>
-              <span className="badge soft"><Icon d={ic} size={20} /></span>
+              <span className={'badge ' + (t === 'sos' ? 'red' : 'soft')}><Icon d={ic} size={20} /></span>
               <span className="row-txt"><strong>{title}</strong><small>{sub}</small></span>
               <Icon d="arrow" />
             </button>
+          ))}
+        </div>
+      </section>
+    </>
+  )
+}
+
+function SosView({ ctx }) {
+  const [open, setOpen] = useState(null)
+  const item = SOS.find((x) => x.id === open)
+  if (item) return (
+    <>
+      <div className="lesson-top pad-x"><BackBtn onClick={() => setOpen(null)} /><p className="eyebrow">SOS</p></div>
+      <PageHead title={item.title} />
+      <section className="pad fade">
+        <div className="tip"><Icon d="heart" size={18} /><span>{item.calm}</span></div>
+        <h3 className="section-title">Haz esto</h3>
+        <ol className="steps-list">{item.do.map((x, i) => <li key={i}><span>{i + 1}</span>{x}</li>)}</ol>
+        <h3 className="section-title">Evita esto</h3>
+        <ul className="dont-list">{item.dont.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        {item.message && (<><h3 className="section-title">Si quieres escribirle</h3><CopyBubble text={item.message} /></>)}
+      </section>
+    </>
+  )
+  return (
+    <>
+      <TopBar ctx={ctx} label="SOS" />
+      <PageHead title="¿Qué está pasando?" sub="Elige tu situación. Primero calma, después acción." />
+      <section className="pad">
+        <div className="list">
+          {SOS.map((x) => (
+            <button key={x.id} className="row" onClick={() => setOpen(x.id)}>
+              <span className="badge red"><Icon d="sos" size={19} /></span>
+              <span className="row-txt"><strong>{x.title}</strong></span>
+              <Icon d="arrow" />
+            </button>
+          ))}
+        </div>
+        <p className="disclaimer">Si estás en peligro o vives violencia, contacta a los servicios de emergencia de tu país.</p>
+      </section>
+    </>
+  )
+}
+
+function ScriptsView({ ctx }) {
+  const [open, setOpen] = useState(SCRIPTS[0].id)
+  return (
+    <>
+      <TopBar ctx={ctx} label="Guiones" />
+      <PageHead title="Guiones de conversación" sub="Estructuras para las conversaciones que más cuestan. Adáptalas a tus palabras." />
+      <section className="pad">
+        <div className="list">
+          {SCRIPTS.map((sc) => (
+            <div key={sc.id} className={'script' + (open === sc.id ? ' open' : '')}>
+              <button className="day-head" onClick={() => setOpen(open === sc.id ? null : sc.id)}>
+                <span className="badge soft"><Icon d="script" size={19} /></span>
+                <span className="row-txt"><strong>{sc.title}</strong><small>{sc.when}</small></span>
+              </button>
+              {open === sc.id && (
+                <ol className="script-lines fade">
+                  {sc.lines.map(([k, v], i) => <li key={i}><small>{i + 1}. {k}</small><p>{v}</p></li>)}
+                </ol>
+              )}
+            </div>
           ))}
         </div>
       </section>
@@ -449,10 +714,11 @@ function QuizView({ ctx }) {
     const top = Object.entries(score).sort((a, b) => b[1] - a[1])[0]
     return MODULES.find((m) => m.id === (top ? top[0] : 'dopamina'))
   }, [score])
+  useEffect(() => { if (finished) ctx.update({ quiz: result.id }) }, [finished])
 
   return (
     <>
-      <div className="lesson-top pad-x"><BackBtn onClick={ctx.pop} /><p className="eyebrow">Test de química</p></div>
+      <TopBar ctx={ctx} label="Test de química" />
       <section className="pad">
         {!finished ? (
           <div className="quiz fade" key={i}>
@@ -480,44 +746,49 @@ function QuizView({ ctx }) {
   )
 }
 
+function CopyBubble({ text }) {
+  const [copied, setCopied] = useState(false)
+  const copy = async () => { try { await navigator.clipboard.writeText(text); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch {} }
+  return (
+    <>
+      <div className="bubble fade" key={text}>{text}</div>
+      <button className="btn primary" onClick={copy}><Icon d={copied ? 'check' : 'copy'} size={18} /> {copied ? 'Copiado' : 'Copiar mensaje'}</button>
+    </>
+  )
+}
+
 function MessagesView({ ctx }) {
   const cats = Object.keys(MESSAGES)
   const [cat, setCat] = useState(cats[0])
   const [k, setK] = useState(0)
-  const [copied, setCopied] = useState(false)
-  const msg = MESSAGES[cat][k % MESSAGES[cat].length]
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(msg); setCopied(true); setTimeout(() => setCopied(false), 1500) } catch {}
-  }
+  const list = MESSAGES[cat]
   return (
     <>
-      <div className="lesson-top pad-x"><BackBtn onClick={ctx.pop} /><p className="eyebrow">Generador de mensajes</p></div>
+      <TopBar ctx={ctx} label="Biblioteca de mensajes" />
       <PageHead title="¿Qué quieres lograr?" sub="Personaliza las partes entre {llaves}. Un mensaje, sin insistir." />
       <section className="pad">
         <div className="pills">
           {cats.map((c) => <button key={c} className={c === cat ? 'on' : ''} onClick={() => { setCat(c); setK(0) }}>{c}</button>)}
         </div>
-        <div className="bubble fade" key={cat + k}>{msg}</div>
-        <div className="row-btns">
-          <button className="btn ghost" onClick={() => setK(k + 1)}>Otra idea</button>
-          <button className="btn primary" onClick={copy}><Icon d={copied ? 'check' : 'copy'} size={18} /> {copied ? 'Copiado' : 'Copiar'}</button>
-        </div>
+        <CopyBubble text={list[k % list.length]} />
+        <button className="btn ghost" onClick={() => setK(k + 1)}>Otra idea ({(k % list.length) + 1}/{list.length})</button>
       </section>
     </>
   )
 }
 
-function JournalView({ ctx }) {
-  const { s, update, pop } = ctx
+function JournalView({ ctx, prompt }) {
+  const { s, update, activity } = ctx
   const [text, setText] = useState('')
   const entries = s.journal || []
   return (
     <>
-      <div className="lesson-top pad-x"><BackBtn onClick={pop} /><p className="eyebrow">Mi diario</p></div>
+      <TopBar ctx={ctx} label="Mi diario" />
       <PageHead title="Mi diario del amor" sub="Solo tú puedes verlo. Se guarda en este dispositivo." />
       <section className="pad">
+        {prompt && <div className="tip"><Icon d="pen" size={18} /><span>{prompt}</span></div>}
         <textarea className="input area" placeholder="¿Qué descubriste hoy?" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn primary" disabled={!text.trim()} onClick={() => { update({ journal: [{ d: today(), t: text.trim() }, ...entries] }); setText('') }}>
+        <button className="btn primary" disabled={!text.trim()} onClick={() => { update({ journal: [{ d: today(), t: text.trim() }, ...entries] }); activity(); setText('') }}>
           Guardar entrada
         </button>
         <div className="entries">
@@ -534,28 +805,57 @@ function JournalView({ ctx }) {
   )
 }
 
+function FavoritesView({ ctx }) {
+  const { s, done, push } = ctx
+  const favs = (s.favs || []).filter((id) => LESSONS[id])
+  return (
+    <>
+      <TopBar ctx={ctx} label="Guardadas" />
+      <PageHead title="Lecciones guardadas" sub="Toca la estrella en cualquier lección para guardarla aquí." />
+      <section className="pad">
+        <div className="list">
+          {favs.length === 0 && <p className="muted center">Todavía no guardaste ninguna lección.</p>}
+          {favs.map((id) => <LessonRow key={id} l={LESSONS[id]} done={done} push={push} sub={`${LESSONS[id].kind} · ${LESSONS[id].parent.title}`} />)}
+        </div>
+      </section>
+    </>
+  )
+}
+
 /* ---------- Perfil ---------- */
 function Profile({ ctx }) {
   const { s, done, update } = ctx
-  const sit = SITUATIONS.find((x) => x[0] === s.user.situation)
-  const lessons = PROGRAM_IDS.filter((id) => done.has(id)).length
+  const c = getCounts(s, done)
+  const quiz = s.quiz && MODULES.find((m) => m.id === s.quiz)
   return (
     <>
-      <PageHead eyebrow="Mi perfil" title={s.user.name} sub={sit ? sit[1] : ''} />
+      <TopBar ctx={ctx} label="Mi perfil" />
+      <PageHead title={s.user.name} sub={`En el programa desde el ${new Date((s.user.start || today()) + 'T12:00').toLocaleDateString('es', { day: 'numeric', month: 'long' })}`} />
       <section className="pad">
         <div className="stats">
-          <div><strong>{lessons}/{PROGRAM_IDS.length}</strong><span>Lecciones</span></div>
-          <div><strong>{Object.keys(s.challenges || {}).length}</strong><span>Retos</span></div>
-          <div><strong>{(s.journal || []).length}</strong><span>Entradas</span></div>
+          <div><strong>{c.lessons}/{PROGRAM_IDS.length}</strong><span>Lecciones</span></div>
+          <div><strong>{c.plan}/21</strong><span>Plan</span></div>
+          <div><strong>{c.streak}</strong><span>Racha</span></div>
         </div>
-        <h3 className="section-title">Mi situación</h3>
-        <div className="choices">
-          {SITUATIONS.map(([id, t, d]) => (
-            <button key={id} className={'choice' + (s.user.situation === id ? ' on' : '')} onClick={() => update({ user: { ...s.user, situation: id } })}>
-              <strong>{t}</strong><span>{d}</span>
-            </button>
-          ))}
+        {quiz && <p className="muted" style={{ marginTop: 14 }}>Tu último test indicó que tu relación necesita más <strong style={{ color: quiz.hue }}>{quiz.title}</strong>.</p>}
+
+        <h3 className="section-title">Logros</h3>
+        <div className="achievements">
+          {ACHIEVEMENTS.map((a) => {
+            const ok = a.test(c)
+            return (
+              <div key={a.id} className={'ach' + (ok ? ' ok' : '')}>
+                <span className="ach-icon"><Icon d={ok ? 'trophy' : 'lock'} size={20} /></span>
+                <strong>{a.title}</strong>
+                <small>{a.desc}</small>
+              </div>
+            )
+          })}
         </div>
+
+        <h3 className="section-title">Mi situación (ruta del plan)</h3>
+        <Situations value={s.user.situation} onChange={(id) => update({ user: { ...s.user, situation: id } })} />
+
         <button className="btn ghost danger" onClick={() => { if (confirm('¿Borrar todo tu progreso de este dispositivo?')) { localStorage.removeItem(KEY); location.reload() } }}>
           Reiniciar mi progreso
         </button>
@@ -577,6 +877,9 @@ function PageHead({ eyebrow, title, sub }) {
       {sub && <p className="muted">{sub}</p>}
     </header>
   )
+}
+function TopBar({ ctx, label }) {
+  return <div className="lesson-top pad-x"><BackBtn onClick={ctx.pop} /><p className="eyebrow">{label}</p></div>
 }
 function BackBtn({ onClick, light }) {
   return <button className={'back' + (light ? ' light' : '')} onClick={onClick} aria-label="Volver"><Icon d="back" /></button>

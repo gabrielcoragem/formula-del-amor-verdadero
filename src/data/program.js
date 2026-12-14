@@ -491,3 +491,6 @@ export const DAILY_CHALLENGES = [
   'Envíale una foto de algo que te recordó a él.',
   'Mírale a los ojos 5 segundos más de lo normal y sonríe.',
 ]
+
+import { EXTRA } from './extra-lessons.js'
+for (const m of [...MODULES, ...TECHNIQUES]) m.lessons.push(...(EXTRA[m.id] || []))
