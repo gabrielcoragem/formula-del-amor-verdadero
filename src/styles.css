@@ -290,3 +290,43 @@ button:focus-visible, input:focus-visible, textarea:focus-visible { outline: 2px
 .faq-item button svg { color: var(--rose); flex: none; }
 .faq-item p { padding: 0 14px 14px 42px; font-size: 15px; color: var(--muted); }
 .sub-note a { color: var(--wine); font-weight: 600; }
+
+/* ---------- Correcciones UI v4 ---------- */
+/* Barra de pestañas sólida: el contenido ya no se transparenta detrás */
+.tabbar { background: var(--bg); backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 0 -6px 20px -12px rgba(60, 20, 30, .25); padding-top: 6px; }
+.tabbar button { gap: 4px; padding: 6px 0 4px; min-width: 0; letter-spacing: -.01em; white-space: nowrap; position: relative; }
+.tabbar button span { overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tabbar button.on::before { content: ''; position: absolute; top: -6px; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--rose); }
+.app { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+
+/* Botones con texto largo: alto flexible y buen interlineado */
+.btn { padding: 12px 20px; line-height: 1.25; text-wrap: balance; }
+.btn svg { flex: none; }
+
+/* Cabeceras de vistas internas: sin hueco enorme bajo el botón volver */
+.lesson-top.pad-x { padding-top: 18px; margin-bottom: 0; }
+.lesson-top.pad-x + .page-head { padding-top: 14px; }
+.lesson-top .eyebrow { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Acciones de la lección en una sola fila */
+.lesson-actions .meta { flex-basis: 100%; margin: 0 0 2px; }
+
+/* Textos largos (emails, títulos) no se salen de las tarjetas */
+.row-txt strong, .row-txt small { overflow-wrap: anywhere; }
+.support-card .row-txt small { font-size: 14px; overflow-wrap: normal; }
+.support-card > svg { flex: none; color: var(--muted); }
+
+/* Categorías de mensajes visibles (antes quedaban escondidas en scroll horizontal) */
+.pills { flex-wrap: wrap; overflow: visible; padding-bottom: 0; }
+
+/* Logros bloqueados legibles */
+.ach { opacity: 1; background: #FBF7F5; }
+.ach:not(.ok) strong { color: #8E7A7D; }
+.ach:not(.ok) small { color: #A3918F; }
+
+/* Hero: esquina redondeada limpia */
+.hero, .mod-hero { overflow: hidden; }
+
+/* Tarjetas de selección y chips: área táctil y foco consistentes */
+.chem, .sign, .row, .continue, .plan-card, .sos-banner { -webkit-tap-highlight-color: transparent; }
+.chem:active, .row:active, .continue:active, .plan-card:active, .sos-banner:active, .quick button:active { transform: scale(.99); }

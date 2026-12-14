@@ -41,7 +41,7 @@ export const MODULES = [
             'Oxitocina — el vínculo: contacto, confianza, intimidad.',
           ] },
           { p: 'Juntas forman lo que llamamos la química del amor. Cuando una relación tiene solo una o dos de ellas, se siente incompleta: mucha pasión sin confianza, o mucha comodidad sin chispa.' },
-          { tip: 'Haz el test "¿Qué química le falta a tu relación?" en la sección Herramientas para saber por dónde empezar.' },
+          { tip: 'Haz el test "¿Qué química le falta a tu relación?" en la pestaña Recursos para saber por dónde empezar.' },
         ],
         exercise: 'Piensa en el mejor momento que has vivido con él (o con una pareja anterior). ¿Qué sustancias estaban presentes? Anótalo.',
       },

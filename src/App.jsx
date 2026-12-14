@@ -137,7 +137,7 @@ export default function App() {
           ['herramientas', 'spark', 'Recursos'],
           ['perfil', 'user', 'Perfil'],
         ].map(([id, ic, label]) => (
-          <button key={id} className={tab === id && !view ? 'on' : ''} onClick={() => go(id)}>
+          <button key={id} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => go(id)}>
             <Icon d={ic} size={21} />
             <span>{label}</span>
           </button>
@@ -624,7 +624,7 @@ function Tools({ ctx }) {
   const { push } = ctx
   return (
     <>
-      <PageHead eyebrow="Herramientas" title="Pon la fórmula en práctica" sub="Úsalas cada vez que lo necesites." />
+      <PageHead eyebrow="Recursos" title="Pon la fórmula en práctica" sub="Úsalas cada vez que lo necesites." />
       <section className="pad">
         <div className="list">
           {[
@@ -922,7 +922,7 @@ function Subscription() {
           <li><Icon d="check" size={16} /> Pagos procesados de forma segura por Stripe</li>
         </ul>
         <button className="btn primary" onClick={openPortal}>
-          <Icon d="ext" size={18} /> Ver mis suscripciones en Stripe
+          <Icon d="ext" size={18} /> Ver mis suscripciones
         </button>
         <p className="sub-note">
           Abrirás Link, la cuenta segura de Stripe para compradores. Inicia sesión con el email con el que pagaste
@@ -963,7 +963,7 @@ function Support() {
       <h3 className="section-title">Ayuda y soporte</h3>
       <a className="support-card" href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Ayuda - Fórmula del Amor Verdadero')}`}>
         <span className="badge soft"><Icon d="mail" size={20} /></span>
-        <span className="row-txt"><strong>Escríbenos</strong><small>{SUPPORT_EMAIL}</small></span>
+        <span className="row-txt"><strong>Escríbenos</strong><small>{SUPPORT_EMAIL.split('@')[0]}<wbr />@{SUPPORT_EMAIL.split('@')[1]}</small></span>
         <Icon d="arrow" />
       </a>
       <p className="sub-note">Respondemos en hasta 48 horas hábiles.</p>
