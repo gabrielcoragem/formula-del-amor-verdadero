@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { MODULES, TECHNIQUES, DAILY_CHALLENGES } from './data/program.js'
 import { BONUSES, QUIZ } from './data/bonuses.js'
-import { STRIPE_PORTAL_URL, SUPPORT_EMAIL, PLAN_NAME, PLAN_PRICE } from './config.js'
+import { SUBSCRIPTIONS_URL, SUPPORT_EMAIL, PLAN_NAME, PLAN_PRICE } from './config.js'
 import { PLAN, PLAN_WEEKS, SOS, SCRIPTS, SIGNS, MESSAGES, ACHIEVEMENTS } from './data/plan.js'
 
 const KEY = 'fav_state_v1'
@@ -904,10 +904,7 @@ function BackBtn({ onClick, light }) {
 /* ---------- Suscripción y soporte ---------- */
 function Subscription() {
   const [confirmCancel, setConfirmCancel] = useState(false)
-  const openPortal = () => {
-    if (STRIPE_PORTAL_URL) window.open(STRIPE_PORTAL_URL, '_blank', 'noopener')
-    else window.location.href = `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Gestionar mi suscripción')}`
-  }
+  const openPortal = () => window.open(SUBSCRIPTIONS_URL, '_blank', 'noopener')
   return (
     <>
       <h3 className="section-title">Mi suscripción</h3>
@@ -925,11 +922,12 @@ function Subscription() {
           <li><Icon d="check" size={16} /> Pagos procesados de forma segura por Stripe</li>
         </ul>
         <button className="btn primary" onClick={openPortal}>
-          <Icon d="ext" size={18} /> Ver mi suscripción
+          <Icon d="ext" size={18} /> Ver mis suscripciones en Stripe
         </button>
         <p className="sub-note">
-          Abrirás el portal seguro de Stripe. Ingresa el email con el que compraste y recibirás un enlace para ver tus pagos,
-          descargar facturas, cambiar tu tarjeta o cancelar.
+          Abrirás Link, la cuenta segura de Stripe para compradores. Inicia sesión con el email con el que pagaste
+          y entra en <strong>Recurring</strong> (Suscripciones): ahí verás tus suscripciones activas, la fecha de renovación
+          y la opción <strong>Manage subscription</strong> para cancelar.
         </p>
         {!confirmCancel ? (
           <button className="btn ghost danger-soft" onClick={() => setConfirmCancel(true)}>Cancelar mi suscripción</button>
@@ -939,6 +937,11 @@ function Subscription() {
             <p>Perderás el acceso al programa, al plan de 21 días y a los bonos al final del periodo que ya pagaste. Tu progreso se mantiene en este dispositivo.</p>
             <button className="btn primary" onClick={() => setConfirmCancel(false)}>Quiero seguir</button>
             <button className="btn ghost danger-soft" onClick={openPortal}>Continuar con la cancelación</button>
+            <p className="sub-note">
+              ¿No ves la opción de cancelar o tu suscripción no aparece? Escríbenos a{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Cancelar mi suscripción')}`}>{SUPPORT_EMAIL}</a>{' '}
+              con el email de tu compra y la cancelamos por ti.
+            </p>
           </div>
         )}
       </div>
@@ -947,8 +950,8 @@ function Subscription() {
 }
 
 const FAQ = [
-  ['¿Cómo cancelo mi suscripción?', 'Toca "Cancelar mi suscripción" arriba. Abrirás el portal de Stripe, donde puedes cancelar en dos clics. No necesitas escribirnos.'],
-  ['¿Cuándo se me cobra?', 'El cobro se realiza en la fecha indicada en tu email de bienvenida. Puedes ver la fecha exacta de tu próximo cobro en el portal de Stripe.'],
+  ['¿Cómo cancelo mi suscripción?', `Toca "Cancelar mi suscripción" arriba. Se abrirá Link (Stripe): inicia sesión con el email de tu compra, ve a Recurring, elige la suscripción y toca Manage subscription. Si no aparece, escríbenos a ${SUPPORT_EMAIL}.`],
+  ['¿Cuándo se me cobra?', 'El cobro se realiza en la fecha indicada en tu email de bienvenida. Puedes ver la fecha exacta de tu próximo cobro en Link (Stripe), sección Recurring.'],
   ['¿Cómo pido un reembolso?', `Tienes 60 días de garantía. Escribe a ${SUPPORT_EMAIL} con el email de tu compra y te ayudamos.`],
   ['¿Mi progreso se guarda?', 'Sí, en este dispositivo. Si cambias de celular o borras los datos del navegador, el progreso empieza de cero.'],
 ]
