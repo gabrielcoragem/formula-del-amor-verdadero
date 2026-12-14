@@ -1,0 +1,10 @@
+{
+  "name": "Fórmula del Amor Verdadero",
+  "short_name": "Amor Verdadero",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FBF6F2",
+  "theme_color": "#5E1628",
+  "lang": "es",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
